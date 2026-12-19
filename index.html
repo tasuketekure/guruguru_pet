@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e5f2f6">
+<meta name="description" content="ぐるぐるのおへや。小さなデジタルペット。">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>ぐるぐるのおへや</title>
+<style>
+:root{color-scheme:light;--ink:#344b68;--blue:#76b9d2;--purple:#9b87c8;--paper:#f5fafb;--line:#dce9ed}
+*{box-sizing:border-box}body{margin:0;background:#edf5f7;color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
+main{max-width:560px;margin:auto;padding:16px 14px 40px}
+header{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 12px}
+h1{font-size:21px;margin:0}small,.muted{color:#78909c;font-size:12px}
+.panel{background:white;border:1px solid var(--line);border-radius:20px;padding:15px;margin:12px 0;box-shadow:0 3px 12px #4464770b}
+.room{background:linear-gradient(180deg,#f0f8fa,#e8f1f3);text-align:center;padding:25px 14px}
+.horns{font-size:28px;letter-spacing:12px;color:#354b7b;line-height:1.1}
+.face{font-size:42px;color:#63b3d2;font-weight:650;letter-spacing:2px;margin:4px}
+.speech{background:white;border-radius:14px;padding:13px;margin-top:16px;min-height:58px;display:grid;place-items:center;line-height:1.6}
+.status{margin:13px 0}.status-head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}
+.track{height:9px;background:#e9eff1;border-radius:20px;overflow:hidden}.fill{height:100%;background:linear-gradient(90deg,#8bc6d9,#a99bd3);border-radius:20px;width:50%;transition:width .2s}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+button{border:1px solid #d8e5e9;background:#f4f8f9;color:#405d70;border-radius:12px;padding:12px 8px;font:inherit;font-size:14px;cursor:pointer}
+button:active{transform:scale(.98)}button:disabled{opacity:.4}
+nav button.active{background:#dceef3;border-color:#a8cfdb;font-weight:700}
+.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.actions button{min-height:46px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}
+.entry{padding:10px 0;border-bottom:1px solid #edf1f2;font-size:14px;line-height:1.6}.entry:last-child{border:0}
+.note{font-size:11px;color:#82959e;line-height:1.6}
+textarea{width:100%;min-height:100px;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#344b68;color:white;padding:10px 16px;border-radius:20px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}.pill{background:#e5f2f6;padding:5px 9px;border-radius:20px;font-size:11px}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>🌀 ぐるぐるのおへや</h1><small>GUROGURO ROOM</small></div><span class="pill">● 在室中</span></header>
+<section class="panel room">
+ <div class="muted">🏥 閉鎖病棟・隔離室　 <span id="clock">午後</span></div>
+ <div class="horns">▲　▲</div>
+ <div class="face" id="face">（ ×　× ）</div>
+ <div class="muted">ぐるぐる</div>
+ <div class="speech" id="message">……ぼく、ここにいるよ。</div>
+ <div class="muted" style="margin-top:9px">📍 <span id="place">ベッドのすみ</span> ・ <span id="mood">ぼんやり</span></div>
+</section>
+<section class="panel" id="status"></section>
+<nav>
+<button class="active" data-tab="room">おへや</button><button data-tab="observe">観察</button><button data-tab="diary">日記</button>
+</nav>
+<section class="panel" id="content"></section>
+<section class="panel">
+ <b>📋 最近のできごと</b><div id="logs"></div>
+</section>
+<section class="panel">
+ <b>💾 保存とバックアップ</b>
+ <p class="note">操作するたびにこの端末へ自動保存するよ。念のため、ときどきバックアップを書き出してね。</p>
+ <div class="row">
+  <button id="export">バックアップを書き出す</button>
+  <button id="import">バックアップを読み込む</button>
+ </div>
+ <input id="file" type="file" accept="application/json,.json" hidden>
+ <p class="note" id="saved">この端末に自動保存されます。</p>
+</section>
+<p class="note">データはこのブラウザ内に保存されます。ブラウザのサイトデータ削除・アプリのアンインストール・機種変更では消えることがあるため、バックアップを保管してください。</p>
+</main><div id="toast"></div>
+<script>
+const KEY='guruguru-room-save-v1';
+const initial=()=>({h:55,water:65,energy:70,love:20,face:'×　×',msg:'……ぼく、ここにいるよ。',place:'ベッドのすみ',mood:'ぼんやり',time:'午後',logs:['きょうも、ここにいる。'],diaries:[],count:0,last:Date.now(),tab:'room',cup:false});
+let s=load();
+function load(){try{let x=JSON.parse(localStorage.getItem(KEY));return x?{...initial(),...x}:initial()}catch{return initial()}}
+function save(){s.last=Date.now();localStorage.setItem(KEY,JSON.stringify(s));document.querySelector('#saved').textContent='✓ 自動保存済み ・ '+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});}
+function toast(t){let el=document.querySelector('#toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1800)}
+function log(t){s.logs.unshift(t);s.logs=s.logs.slice(0,12)}
+const thoughts=['……ねえ、いまぼくの名前よんだ？','壁のあそこ、ちょっと気になる……。','……おみず、のみたい。','せんせ、きょう来るのかな。','ぼく、なにをしようとしてたんだっけ……。','……なんでもない。','窓の光、きれいだね。','……そこに、だれかいるの？','白衣のそで、ちょっと長い……。','きょうは、なんだか頭がぼんやりする。'];
+const events=[['×　×','壁の小さな点を、ずっと数えている。','壁のまえ','集中'],['・　×','窓から入る光を指で追いかけている。','窓のちかく','ぼんやり'],['×　×','毛布を肩までかぶっている。','ベッドのうえ','不安'],['˘　˘','うとうとして、頭がこくんと揺れた。','ベッド','ねむい'],['・　・','自分の黒い爪をじっと見ている。','床のうえ','観察中'],['×　×','部屋のすみをじっと見つめている。','部屋のすみ','困惑'],['×　×','白衣のすそを指でいじっている。','ベッドのそば','退屈']];
+function act(type){
+ const n=s.count++;
+ if(type==='feed'){if(s.h>=100)return toast('……もう、おなかいっぱい。');s.h=Math.min(100,s.h+25);s.face='◕　×';s.msg=['……もぐもぐ。おいしい……','これ、ぼくのぶん……？','……もうちょっと、たべたい。','おさら、からっぽになっちゃった。'][n%4];s.mood='すこし満足';log('ごはんをたべた。')}
+ if(type==='water'){if(s.water>=100)return toast('……まだ、おみずあるよ。');s.water=Math.min(100,s.water+30);s.cup=true;s.msg='……こく、こく。ありがとう……。';s.mood='すこし安心';log('おみずをのんだ。')}
+ if(type==='pet'){s.love=Math.min(100,s.love+8);s.face='×　×';s.msg=['……ん。びっくりした。','そこ、くすぐったい……。','……もうちょっとだけなら。','……なでるの？'][n%4];s.mood='とまどい';log('あたまをなでてもらった。')}
+ if(type==='talk'){s.love=Math.min(100,s.love+4);s.face='・　×';s.msg=thoughts[n%thoughts.length];s.mood='おはなし中';log('「'+s.msg+'」')}
+ if(type==='sleep'){s.energy=Math.min(100,s.energy+30);s.h=Math.max(0,s.h-5);s.water=Math.max(0,s.water-5);s.face='˘　˘';s.place='ベッド';s.msg='……すう……。まだ、ねてる……。';s.mood='ねむい';log('おひるねをした。')}
+ if(type==='look'){s.msg='……ここにいても、いいの……？';s.face='×　×';log('ぐるぐるがこちらを見た。')}
+ if(type==='time'){let v=events[n%events.length];[s.face,s.msg,s.place,s.mood]=v;s.h=Math.max(0,s.h-5);s.water=Math.max(0,s.water-5);s.energy=Math.max(0,s.energy-3);s.time=['午前','お昼','午後','夕方','夜'][n%5];log(v[1]);}
+ if(type==='murmur'){s.msg=thoughts[n%thoughts.length];s.face='・　×';s.mood='独り言';log('独り言：「'+s.msg+'」')}
+ if(type==='dream'){s.face='˘　˘';s.msg=['……まだ、ねむい……。','……おなか、すいた……。','……ここ、ぼくのおへや……？'][n%3];s.place='ベッド';log('小さな寝言が聞こえた。')}
+ if(type==='doctor'){s.face='×　×';s.msg='……せんせ、きょうはなにをきくの……？';s.mood='診察中';s.place='ベッドのそば';s.exam=true;log('白井先生が診察に来た。')}
+ if(type==='endexam'){s.exam=false;s.mood='ぼんやり';s.msg='……せんせ、もういっちゃうの……？';log('診察がおわった。')}
+ if(type==='diary'){let a=['きょうは、ずっと毛布のはしをさわってた。なんだか落ちつく。','おひるごはんをたべた。ちゃんとたべられたよ。','壁の点が気になった。あしたもあるかな。','せんせが来た。ぼく、ちゃんとおはなしできたかな。','きょうはねむかった。ずっとねむかった。','窓の光が床にあった。なくなるまで見てた。','かんごしさんがお水をくれた。ありがとうっていえた。','……きょうは、音がいっぱいだった。','きょうも、あんまりうまくできなかった。','白衣のそでが、ちょっとしわしわだった。'];s.diaries.unshift(a[n%a.length]);s.diaries=s.diaries.slice(0,30);s.msg='……にっき、かけたよ。へんじゃない……？';log('にっきをかいた。')}
+ save();render();
+}
+function render(){
+ document.querySelector('#clock').textContent=s.time;document.querySelector('#face').textContent='（ '+s.face+' ）';document.querySelector('#message').textContent=s.msg;document.querySelector('#place').textContent=s.place;document.querySelector('#mood').textContent=s.mood;
+ let bars=[['🍚 満腹度',s.h],['🥛 水分',s.water],['🌙 げんき',s.energy],['💜 なつき度',s.love]];
+ document.querySelector('#status').innerHTML='<b>ぐるぐるの状態</b>'+bars.map(([n,v])=>`<div class="status"><div class="status-head"><span>${n}</span><span>${v}/100</span></div><div class="track"><div class="fill" style="width:${v}%"></div></div></div>`).join('');
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===s.tab));
+ let c=document.querySelector('#content');
+ if(s.tab==='room')c.innerHTML='<b>おせわ</b><div class="actions" style="margin-top:10px"><button data-act="feed">🍙 ごはん</button><button data-act="water">🥛 おみずを置く</button><button data-act="pet">🖐️ なでる</button><button data-act="talk">💬 はなす</button><button data-act="sleep">💤 おひるね</button><button data-act="look">👀 様子を見る</button></div>'+(s.cup?'<p class="note">🥛 コップはベッドのそばに置いてある。</p>':'');
+ if(s.tab==='observe')c.innerHTML='<b>🔎 かんさつモード</b><p class="note">時間を進めると、ぐるぐるの状態が少しずつ変わるよ。</p><div class="actions"><button data-act="time">⏳ しばらく観察する</button><button data-act="murmur">💭 独り言を聞く</button><button data-act="dream">💤 寝言を聞く</button><button data-act="doctor">🩺 白井先生の診察</button><button data-act="time">🎲 ランダムな日常イベント</button></div>'+(s.exam?'<div class="entry"><b>白井先生</b><br>「本日の睡眠と食事について確認します。気になることはありますか」<br><b>ぐるぐる</b><br>「……ねむかった。あと、おみずがほしかった……」<button data-act="endexam" style="width:100%;margin-top:8px">診察をおわる</button></div>':'');
+ if(s.tab==='diary')c.innerHTML='<b>📓 ぐるぐるのにっき</b><button data-act="diary" style="width:100%;margin:10px 0">✏️ きょうの日記を書く</button>'+(s.diaries.length?s.diaries.map((d,i)=>`<div class="entry"><small>にっき #${s.diaries.length-i}</small><br>${escapeHtml(d)}</div>`).join(''):'<p class="muted">……まだ、なにもかいてない。</p>');
+ document.querySelector('#logs').innerHTML=s.logs.slice(0,6).map(x=>`<div class="entry">・${escapeHtml(x)}</div>`).join('');
+ c.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>act(b.dataset.act)));
+}
+function escapeHtml(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{s.tab=b.dataset.tab;save();render()});
+document.querySelector('#export').onclick=()=>{let blob=new Blob([JSON.stringify(s,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ぐるぐる_backup_'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href);toast('バックアップを書き出したよ。')};
+document.querySelector('#import').onclick=()=>document.querySelector('#file').click();
+document.querySelector('#file').onchange=async e=>{try{let x=JSON.parse(await e.target.files[0].text());if(!x||typeof x.h!=='number'||!Array.isArray(x.logs)||!Array.isArray(x.diaries))throw Error();s={...initial(),...x};save();render();toast('バックアップを復元したよ。')}catch{toast('このバックアップは読み込めなかったよ。')}e.target.value=''};
+/* Restore time-based needs gently, capped so long absences do not empty everything instantly. */
+const elapsed=Math.min(24,Math.floor((Date.now()-(s.last||Date.now()))/3600000));
+if(elapsed>0){s.h=Math.max(0,s.h-elapsed*2);s.water=Math.max(0,s.water-elapsed*2);s.energy=Math.max(0,s.energy-elapsed);s.last=Date.now();save()}
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
