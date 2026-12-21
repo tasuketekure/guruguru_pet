@@ -102,6 +102,11 @@ const examPatterns=[
  ['過ごし方','「今日は何をして過ごす時間が多かったですか」',['……壁を見てた。あと、毛布の糸を目で追ってた……','……窓の光がうごくのを見てた……','……ほとんどベッドにいた。なにをしてたか、あんまり覚えてない……']]
 ];
 
+const lookLines={
+ low:['……なに……？ そんなに見ないで……','……近くにこないで。まだ、こわい……','……ぼくに、なにか用……？','……そこにいて。こっちには来ないで……','（視線をそらして、毛布の端を握る）','……見られてると、うまく息ができない……'],
+ mid:['……なにかあった……？','……そこにいるんだね……','……見てるだけなら、いいけど……','（ちらっと見て、すぐに目をそらす）','……話すこと、あるの……？','……急に動かないでね……'],
+ high:['……どうしたの……？','……きょうも来たんだね……','……ちょっとだけ、こっち見てた……','（目を合わせてから、ゆっくりまばたきする）','……そばにいるの、わかったよ……','……なにか話す……？']
+};
 const stateLines={
  hungry:['……おなか、すいた……。ごはん、まだかな……','……おなかが、きゅってする……','……なにか、すこし食べたい……'],
  full:['……もう、おなかいっぱい……','……いまは、たべなくていい……','……おなか、いっぱい。ちょっと休む……'],
@@ -140,7 +145,12 @@ function act(type){
  if(type==='pet'){s.love=Math.min(100,s.love+8);s.face='×　×';s.msg=s.love<20?pick(['……っ、さわらないで……びっくりする……','……なにするの……？','……まだ、なれない……'],n):s.love<50?pick(['……びっくりした。さきに言ってほしい……','……そこなら、だいじょうぶ……たぶん','……ちょっとだけなら……'],n):pick(['……ん。まだ、ちょっとくすぐったい……','……もうすこしだけ、いいよ……','……なでられるの、わかってきた……'],n);s.mood='とまどい';log('あたまをなでてもらった。')}
  if(type==='talk'){s.love=Math.min(100,s.love+4);s.face='・　×';let need=needsLine();s.msg=need|| (s.love<20?pick(['……なに……？ 用があるの……？','……ぼくに話しかけてるの……？','……まだ、うまく話せない……'],n):pick(thoughts,n));s.mood='おはなし中';log('「'+s.msg+'」')}
  if(type==='sleep'){s.energy=Math.min(100,s.energy+30);s.h=Math.max(0,s.h-5);s.water=Math.max(0,s.water-5);s.face='˘　˘';s.place='ベッド';s.msg='……すう……。まだ、ねてる……。';s.mood='ねむい';log('おひるねをした。')}
- if(type==='look'){s.msg=s.love<20?pick(stateLines.wary,n):s.love<50?pick(stateLines.cautious,n):'……ここにいても、いいの……？';s.face='×　×';log('ぐるぐるがこちらを見た。')}
+ if(type==='look'){
+ let pool=s.love<20?lookLines.low:s.love<65?lookLines.mid:lookLines.high;
+ s.msg=pick(pool,n);s.face=s.love<20?'×　×':(n%4===0?'・　×':'×　×');
+ if(n%5===0){s.place='ベッドのすみ';s.mood=s.love<20?'警戒':'こちらを見ている';}
+ log('ぐるぐるの様子を見た。')
+}
  if(type==='time'){let v=events[n%events.length];[s.face,s.msg,s.place,s.mood]=v;s.h=Math.max(0,s.h-5);s.water=Math.max(0,s.water-5);s.energy=Math.max(0,s.energy-3);s.love=Math.max(0,s.love-2);s.time=['午前','お昼','午後','夕方','夜'][n%5];if(Math.random()<0.18){s.msg=pick(stateLines.hallucination,n);s.place='部屋のすみ';s.mood='おびえ';s.face='×　×';}else if(needsLine())s.msg=needsLine();log(v[1]);}
  if(type==='murmur'){s.msg=occasionalUnsettling();s.face='・　×';s.mood='独り言';log('独り言：「'+s.msg+'」')}
  if(type==='dream'){s.face='˘　˘';s.msg=['……まだ、ねむい……。','……おなか、すいた……。','……ここ、ぼくのおへや……？'][n%3];s.place='ベッド';log('小さな寝言が聞こえた。')}
