@@ -75,6 +75,18 @@ function save(){s.last=Date.now();localStorage.setItem(KEY,JSON.stringify(s));do
 function toast(t){let el=document.querySelector('#toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1800)}
 function log(t){s.logs.unshift(t);s.logs=s.logs.slice(0,12)}
 const thoughts=['……ねえ、いまぼくの名前よんだ？','壁のあそこ、ちょっと気になる……。','……おみず、のみたい。','せんせ、きょう来るのかな。','ぼく、なにをしようとしてたんだっけ……。','……なんでもない。','窓の光、きれいだね。','……そこに、だれかいるの？','白衣のそで、ちょっと長い……。','きょうは、なんだか頭がぼんやりする。'];
+const examPatterns=[
+ ['睡眠','「昨夜は眠れましたか。途中で目が覚めることはありましたか」','「……ねむれたけど、なんども目がさめた……」'],
+ ['食事','「食事はどのくらい取れましたか。食べにくさはありましたか」','「……すこしだけ。たべるの、時間かかっちゃった……」'],
+ ['不安','「今、いちばん気になっていることはありますか」','「……廊下の音が、ちょっとこわい……」'],
+ ['聞こえる声','「誰かの声が聞こえることはありましたか」','「……よばれた気がした。でも、だれもいなかった……」'],
+ ['見え方','「部屋の中で、気になるものが見えたりしますか」','「……すみっこが、動いたみたいに見えた……」'],
+ ['記憶','「さっきまで何をしていたか、思い出しにくいことはありますか」','「……あるよ。気づいたら、ちがうことしてる……」'],
+ ['体の調子','「体の具合で、いつもと違うところはありますか」','「……あたまが、ぼんやりする……」'],
+ ['気分','「今日はどんな気分で過ごしていますか」','「……よくわかんない。かなしいのか、こわいのかも……」'],
+ ['安心できること','「少し落ち着けるものはありますか」','「……毛布のはしをさわってると、すこしだけいい……」'],
+ ['困っていること','「今、手伝ってほしいことはありますか」','「……おみず、そばにおいてほしい……」']
+];
 const events=[['×　×','壁の小さな点を、ずっと数えている。','壁のまえ','集中'],['・　×','窓から入る光を指で追いかけている。','窓のちかく','ぼんやり'],['×　×','毛布を肩までかぶっている。','ベッドのうえ','不安'],['˘　˘','うとうとして、頭がこくんと揺れた。','ベッド','ねむい'],['・　・','自分の黒い爪をじっと見ている。','床のうえ','観察中'],['×　×','部屋のすみをじっと見つめている。','部屋のすみ','困惑'],['×　×','白衣のすそを指でいじっている。','ベッドのそば','退屈']];
 function act(type){
  const n=s.count++;
@@ -84,10 +96,10 @@ function act(type){
  if(type==='talk'){s.love=Math.min(100,s.love+4);s.face='・　×';s.msg=thoughts[n%thoughts.length];s.mood='おはなし中';log('「'+s.msg+'」')}
  if(type==='sleep'){s.energy=Math.min(100,s.energy+30);s.h=Math.max(0,s.h-5);s.water=Math.max(0,s.water-5);s.face='˘　˘';s.place='ベッド';s.msg='……すう……。まだ、ねてる……。';s.mood='ねむい';log('おひるねをした。')}
  if(type==='look'){s.msg='……ここにいても、いいの……？';s.face='×　×';log('ぐるぐるがこちらを見た。')}
- if(type==='time'){let v=events[n%events.length];[s.face,s.msg,s.place,s.mood]=v;s.h=Math.max(0,s.h-5);s.water=Math.max(0,s.water-5);s.energy=Math.max(0,s.energy-3);s.time=['午前','お昼','午後','夕方','夜'][n%5];log(v[1]);}
+ if(type==='time'){let v=events[n%events.length];[s.face,s.msg,s.place,s.mood]=v;s.h=Math.max(0,s.h-5);s.water=Math.max(0,s.water-5);s.energy=Math.max(0,s.energy-3);s.love=Math.max(0,s.love-2);s.time=['午前','お昼','午後','夕方','夜'][n%5];log(v[1]);}
  if(type==='murmur'){s.msg=thoughts[n%thoughts.length];s.face='・　×';s.mood='独り言';log('独り言：「'+s.msg+'」')}
  if(type==='dream'){s.face='˘　˘';s.msg=['……まだ、ねむい……。','……おなか、すいた……。','……ここ、ぼくのおへや……？'][n%3];s.place='ベッド';log('小さな寝言が聞こえた。')}
- if(type==='doctor'){s.face='×　×';s.msg='……せんせ、きょうはなにをきくの……？';s.mood='診察中';s.place='ベッドのそば';s.exam=true;log('白井先生が診察に来た。')}
+ if(type==='doctor'){let p=examPatterns[(s.examCount||0)%examPatterns.length];s.examCount=(s.examCount||0)+1;s.examText=p;s.face='×　×';s.msg='……せんせ、きょうはなにをきくの……？';s.mood='診察中';s.place='ベッドのそば';s.exam=true;log('白井先生が診察に来た（'+p[0]+'について）。')}
  if(type==='endexam'){s.exam=false;s.mood='ぼんやり';s.msg='……せんせ、もういっちゃうの……？';log('診察がおわった。')}
  if(type==='diary'){let a=['きょうは、ずっと毛布のはしをさわってた。なんだか落ちつく。','おひるごはんをたべた。ちゃんとたべられたよ。','壁の点が気になった。あしたもあるかな。','せんせが来た。ぼく、ちゃんとおはなしできたかな。','きょうはねむかった。ずっとねむかった。','窓の光が床にあった。なくなるまで見てた。','かんごしさんがお水をくれた。ありがとうっていえた。','……きょうは、音がいっぱいだった。','きょうも、あんまりうまくできなかった。','白衣のそでが、ちょっとしわしわだった。'];s.diaries.unshift(a[n%a.length]);s.diaries=s.diaries.slice(0,30);s.msg='……にっき、かけたよ。へんじゃない……？';log('にっきをかいた。')}
  save();render();
@@ -99,7 +111,7 @@ function render(){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===s.tab));
  let c=document.querySelector('#content');
  if(s.tab==='room')c.innerHTML='<b>おせわ</b><div class="actions" style="margin-top:10px"><button data-act="feed">🍙 ごはん</button><button data-act="water">🥛 おみずを置く</button><button data-act="pet">🖐️ なでる</button><button data-act="talk">💬 はなす</button><button data-act="sleep">💤 おひるね</button><button data-act="look">👀 様子を見る</button></div>'+(s.cup?'<p class="note">🥛 コップはベッドのそばに置いてある。</p>':'');
- if(s.tab==='observe')c.innerHTML='<b>🔎 かんさつモード</b><p class="note">時間を進めると、ぐるぐるの状態が少しずつ変わるよ。</p><div class="actions"><button data-act="time">⏳ しばらく観察する</button><button data-act="murmur">💭 独り言を聞く</button><button data-act="dream">💤 寝言を聞く</button><button data-act="doctor">🩺 白井先生の診察</button><button data-act="time">🎲 ランダムな日常イベント</button></div>'+(s.exam?'<div class="entry"><b>白井先生</b><br>「本日の睡眠と食事について確認します。気になることはありますか」<br><b>ぐるぐる</b><br>「……ねむかった。あと、おみずがほしかった……」<button data-act="endexam" style="width:100%;margin-top:8px">診察をおわる</button></div>':'');
+ if(s.tab==='observe')c.innerHTML='<b>🔎 かんさつモード</b><p class="note">時間を進めると、ぐるぐるの状態が少しずつ変わるよ。なつき度も時間とともにゆっくり下がるよ。</p><div class="actions"><button data-act="time">⏳ しばらく観察する</button><button data-act="murmur">💭 独り言を聞く</button><button data-act="dream">💤 寝言を聞く</button><button data-act="doctor">🩺 白井先生の診察</button><button data-act="time">🎲 ランダムな日常イベント</button></div>'+(s.exam?'<div class="entry"><b>白井先生｜'+escapeHtml((s.examText||['診察'])[0])+'</b><br>'+escapeHtml((s.examText||[])[1]||'「今日はどうですか」')+'<br><b>ぐるぐる</b><br>'+escapeHtml((s.examText||[])[2]||'「……うん……」')+'<button data-act="endexam" style="width:100%;margin-top:8px">診察をおわる</button></div>':'');
  if(s.tab==='diary')c.innerHTML='<b>📓 ぐるぐるのにっき</b><button data-act="diary" style="width:100%;margin:10px 0">✏️ きょうの日記を書く</button>'+(s.diaries.length?s.diaries.map((d,i)=>`<div class="entry"><small>にっき #${s.diaries.length-i}</small><br>${escapeHtml(d)}</div>`).join(''):'<p class="muted">……まだ、なにもかいてない。</p>');
  document.querySelector('#logs').innerHTML=s.logs.slice(0,6).map(x=>`<div class="entry">・${escapeHtml(x)}</div>`).join('');
  c.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>act(b.dataset.act)));
@@ -111,7 +123,7 @@ document.querySelector('#import').onclick=()=>document.querySelector('#file').cl
 document.querySelector('#file').onchange=async e=>{try{let x=JSON.parse(await e.target.files[0].text());if(!x||typeof x.h!=='number'||!Array.isArray(x.logs)||!Array.isArray(x.diaries))throw Error();s={...initial(),...x};save();render();toast('バックアップを復元したよ。')}catch{toast('このバックアップは読み込めなかったよ。')}e.target.value=''};
 /* Restore time-based needs gently, capped so long absences do not empty everything instantly. */
 const elapsed=Math.min(24,Math.floor((Date.now()-(s.last||Date.now()))/3600000));
-if(elapsed>0){s.h=Math.max(0,s.h-elapsed*2);s.water=Math.max(0,s.water-elapsed*2);s.energy=Math.max(0,s.energy-elapsed);s.last=Date.now();save()}
+if(elapsed>0){s.h=Math.max(0,s.h-elapsed*2);s.water=Math.max(0,s.water-elapsed*2);s.energy=Math.max(0,s.energy-elapsed);s.love=Math.max(0,s.love-elapsed);s.last=Date.now();save()}
 render();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
